@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beranda</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body class="body-index">
+  <nav class="nav">
+    <a class="nav-brand" href="index.html">
+      <img src="assets/logo-ut.png" alt="Logo UT" style="width:36px;height:36px;object-fit:contain;filter:brightness(0) invert(1);" />
+      <span>SITTA</span> UT</a>
+    <button class="nav-toggle" onclick="this.closest('.nav').querySelector('.nav-links').classList.toggle('open')">☰</button>
+    <div class="nav-links">
+      <a href="index.html"    class="nav-link active"><i class="fa-solid fa-house"></i> &nbsp;Beranda</a>
+      <a href="stok.html"     class="nav-link"><i class="fa-solid fa-book"></i> &nbsp;Stok Bahan Ajar</a>
+      <a href="tracking.html" class="nav-link"><i class="fa-solid fa-truck-fast"></i> &nbsp;Tracking DO</a>
+    </div>
+  </nav>
+  <div class="beranda">
+    <div class="beranda-tag"><i class="fa-solid fa-graduation-cap"></i> Universitas Terbuka</div>
+    <div class="beranda-title">Sistem Informasi<br><span>Bahan Ajar UT</span></div>
+    <p class="beranda-sub">
+      Platform manajemen stok dan pengiriman bahan ajar untuk seluruh UT-Daerah lebih efisien, terstruktur, dan mudah dipantau.
+    </p>
+    <div class="beranda-stats">
+      <div class="beranda-stat">
+        <div class="beranda-stat-val" id="stat-upbjj">—</div>
+        <div class="beranda-stat-lbl">UT-Daerah</div>
+      </div>
+      <div class="beranda-stat">
+        <div class="beranda-stat-val" id="stat-do">—</div>
+        <div class="beranda-stat-lbl">Total DO Aktif</div>
+      </div>
+      <div class="beranda-stat">
+        <div class="beranda-stat-val" id="stat-paket">—</div>
+        <div class="beranda-stat-lbl">Total Paket</div>
+      </div>
+    </div>
+    <div class="beranda-cards">
+      <a href="stok.html" class="beranda-card">
+        <div class="beranda-card-icon"><i class="fa-solid fa-book"></i></div>
+        <div class="beranda-card-title">Stok Bahan Ajar</div>
+        <div class="beranda-card-desc">Kelola stok, filter, edit, dan pantau status reorder untuk semua UT-Daerah.</div>
+      </a>
+      <a href="tracking.html" class="beranda-card">
+        <div class="beranda-card-icon"><i class="fa-solid fa-truck-fast"></i></div>
+        <div class="beranda-card-title">Tracking DO</div>
+        <div class="beranda-card-desc">Lacak status pengiriman Delivery Order dan tambahkan DO baru dengan mudah.</div>
+      </a>
+    </div>
+    <div class="beranda-legend">
+      <div class="beranda-legend-item">
+        <span class="beranda-legend-dot dot-green"></span>
+        <span>Stok Normal</span>
+      </div>
+      <div class="beranda-legend-item">
+        <span class="beranda-legend-dot dot-orange"></span>
+        <span>Perlu Reorder</span>
+      </div>
+      <div class="beranda-legend-item">
+        <span class="beranda-legend-dot dot-red"></span>
+        <span>Stok Kosong</span>
+      </div>
+    </div>
+  </div>
+  <script src="js/dataBahanAjar.js"></script>
+  <script>
+    document.getElementById('stat-upbjj').textContent = dataBahanAjar.upbjjList.length;
+    document.getElementById('stat-do').textContent = Object.keys(dataBahanAjar.tracking).length;
+    document.getElementById('stat-paket').textContent = dataBahanAjar.paket.length;
+  </script>
+</body>
+</html>

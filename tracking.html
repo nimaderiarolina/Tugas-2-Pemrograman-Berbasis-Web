@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tracking DO</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+  <nav class="nav">
+    <a class="nav-brand" href="index.html">
+      <img src="assets/logo-ut.png" alt="Logo UT" style="width:36px;height:36px;object-fit:contain;filter:brightness(0) invert(1);" />
+      <span>SITTA</span> UT</a>
+    <button class="nav-toggle" onclick="this.closest('.nav').querySelector('.nav-links').classList.toggle('open')">☰</button>
+    <div class="nav-links">
+      <a href="index.html"    class="nav-link"><i class="fa-solid fa-house"></i> &nbsp;Beranda</a>
+      <a href="stok.html"     class="nav-link"><i class="fa-solid fa-book"></i> &nbsp;Stok Bahan Ajar</a>
+      <a href="tracking.html" class="nav-link active"><i class="fa-solid fa-truck-fast"></i> &nbsp;Tracking DO</a>
+    </div>
+  </nav>
+  <div id="tracking-app">
+    <div class="container">
+      <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div>
+          <div class="page-title"><i class="fa-solid fa-truck-fast"></i> Tracking Delivery Order</div>
+          <div class="page-subtitle">Pantau status pengiriman bahan ajar UT</div>
+        </div>
+        <button class="btn btn-outline-success" @click="openAddModal"><i class="fa-solid fa-plus"></i> Tambah DO Baru</button>
+      </div>
+      <div style="display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start;">
+        <div>
+          <div style="margin-bottom:12px; position: relative;">
+            <i class="fa-solid fa-magnifying-glass"
+              style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #aaa;"></i>
+            <input type="text" v-model="searchDO" placeholder="Cari nomor DO / nama / NIM…" style="padding-left: 32px;">
+          </div>
+          <div style="font-size:12px;color:#6b7a8d;margin-bottom:10px;">
+            {{ filteredDoList.length }} dari {{ doList.length }} DO
+          </div>
+          <div class="empty" v-if="filteredDoList.length === 0">
+            <div class="empty-icon"><i class="fa-solid fa-face-frown no-data-found"></i></div>
+            <div>Tidak ada DO ditemukan.</div>
+          </div>
+          <div v-for="doItem in filteredDoList" :key="doItem.nomorDO"
+               class="do-card"
+               :class="{ active: selectedDO && selectedDO.nomorDO === doItem.nomorDO }"
+               @click="selectDO(doItem)">
+            <div class="do-card-header">
+              <span class="do-number" v-text="doItem.nomorDO"></span>
+              <span class="badge" :class="statusBadgeCls(doItem.status)" v-text="doItem.status"></span>
+            </div>
+            <div class="do-meta">
+              <i class="fa-solid fa-user"></i> &nbsp;&nbsp;{{ doItem.nama }} &nbsp;|&nbsp; NIM: {{ doItem.nim }}
+            </div>
+            <div class="do-meta" style="margin-top:2px;">
+              <i class="fa-solid fa-cube"></i> &nbsp;&nbsp;{{ paketNama(doItem.paket) }} &nbsp;|&nbsp; {{ formatRupiah(doItem.total) }}
+            </div>
+            <div class="do-meta" style="margin-top:2px;">
+              <i class="fa-solid fa-calendar-days"></i> &nbsp;&nbsp;{{ doItem.tanggalKirim }}
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card" v-if="!selectedDO" style="text-align:center;padding:48px;">
+            <div style="font-size:36px;margin-bottom:12px;">📋</div>
+            <div style="color:#6b7a8d;">Pilih Delivery Order untuk melihat detail.</div>
+          </div>
+          <div v-if="selectedDO">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+                <div>
+                  <div style="font-size:11px;color:#6b7a8d;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;">Nomor DO</div>
+                  <div style="font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;color:#2e3e6d" v-text="selectedDO.nomorDO"></div>
+                </div>
+                <span class="badge" style="font-size:13px;padding:6px 14px;"
+                      :class="statusBadgeCls(selectedDO.status)" v-text="selectedDO.status"></span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;">
+                <div>
+                  <div style="font-size:11px;color:#6b7a8d;margin-bottom:3px;">NAMA</div>
+                  <div style="font-weight:600; color: #2e3e6d;" v-text="selectedDO.nama"></div>
+                </div>
+                <div>
+                  <div style="font-size:11px;color:#6b7a8d;margin-bottom:3px;">NIM</div>
+                  <div style="font-family:'JetBrains Mono',monospace;" v-text="selectedDO.nim"></div>
+                </div>
+                <div>
+                  <div style="font-size:11px;color:#6b7a8d;margin-bottom:3px;">EKSPEDISI</div>
+                  <div v-text="ekspedisiLabel || selectedDO.ekspedisi"></div>
+                </div>
+                <div>
+                  <div style="font-size:11px;color:#6b7a8d;margin-bottom:3px;">TANGGAL KIRIM</div>
+                  <div v-text="selectedDO.tanggalKirim"></div>
+                </div>
+                <div>
+                  <div style="font-size:11px;color:#6b7a8d;margin-bottom:3px;">PAKET</div>
+                  <div v-text="paketNama(selectedDO.paket)"></div>
+                </div>
+                <div>
+                  <div style="font-size:11px;color:#6b7a8d;margin-bottom:3px;">TOTAL HARGA</div>
+                  <div style="font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:500;color:#476bbd" v-text="formatRupiah(selectedDO.total)"></div>
+                </div>
+              </div>
+              <div class="card-title"><i class="fa-solid fa-map-location-dot"></i> Riwayat Perjalanan</div>
+              <div v-if="selectedDO.perjalanan && selectedDO.perjalanan.length === 0"
+                   style="color:#6b7a8d;font-size:13px;padding:8px 0;">
+                Belum ada riwayat perjalanan.
+              </div>
+              <ul class="timeline">
+                <li class="timeline-item" v-for="(p, idx) in selectedDO.perjalanan" :key="idx">
+                  <div class="timeline-dot"></div>
+                  <div>
+                    <div class="timeline-time" v-text="p.waktu"></div>
+                    <div class="timeline-text" v-text="p.keterangan"></div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-overlay" v-if="showAddModal" @click.self="showAddModal=false">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title info"><i class="fa-solid fa-truck-fast"></i> &nbsp;Tambah Delivery Order Baru</div>
+          <button class="btn btn-close btn-sm" @click="showAddModal=false"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group" style="margin-bottom:16px;">
+            <label class="form-label">Nomor DO (otomatis)</label>
+            <input type="text" :value="nextNomorDO" readonly
+                   style="background:#fafbff;color:#2563cc;font-family:'JetBrains Mono',monospace;">
+            <div class="hint">Nomor DO di-generate otomatis berdasarkan urutan.</div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">NIM <span class="danger">*</span></label>
+              <input type="text" v-model.trim="form.nim" placeholder="cth. 030123456"
+                     :class="{ 'input-error': formErrors.nim }">
+              <div class="error-msg" v-if="formErrors.nim" v-text="formErrors.nim"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Nama Lengkap <span class="danger">*</span></label>
+              <input type="text" v-model.trim="form.nama" placeholder="cth. Budi Santoso"
+                     :class="{ 'input-error': formErrors.nama }">
+              <div class="error-msg" v-if="formErrors.nama" v-text="formErrors.nama"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Jenis Ekspedisi <span class="danger">*</span></label>
+              <select v-model="form.ekspedisi" :class="{ 'input-error': formErrors.ekspedisi }">
+                <option value="">-- Pilih Ekspedisi --</option>
+                <option v-for="p in pengirimanList" :key="p.kode" :value="p.kode">
+                  {{ p.nama }}
+                </option>
+              </select>
+              <div class="error-msg" v-if="formErrors.ekspedisi" v-text="formErrors.ekspedisi"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tanggal Kirim <span class="danger">*</span></label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" v-model="form.tanggalKirim"
+                       :class="{ 'input-error': formErrors.tanggalKirim }"
+                       style="flex:1;">
+                <button class="btn btn-secondary btn-sm" @click="useToday" title="Gunakan hari ini"><i class="fa-solid fa-calendar-day calendar-icon"></i></button>
+              </div>
+              <div class="error-msg" v-if="formErrors.tanggalKirim" v-text="formErrors.tanggalKirim"></div>
+            </div>
+            <div class="form-group full">
+              <label class="form-label">Paket Bahan Ajar <span class="danger">*</span></label>
+              <select v-model="form.paketKode" :class="{ 'input-error': formErrors.paketKode }">
+                <option value="">-- Pilih Paket --</option>
+                <option v-for="p in paketList" :key="p.kode" :value="p.kode">
+                  {{ p.kode }} — {{ p.nama }}
+                </option>
+              </select>
+              <div class="error-msg" v-if="formErrors.paketKode" v-text="formErrors.paketKode"></div>
+              <div class="paket-detail" v-if="selectedPaketDetail">
+                <strong class="info">{{ selectedPaketDetail.paket.nama }}</strong>
+                <ul>
+                  <li v-for="item in selectedPaketDetail.items" :key="item" class="paket-detail-biaya">{{ item }}</li>
+                </ul>
+              </div>
+            </div>
+            <div class="form-group full" v-show="form.paketKode">
+              <label class="form-label">Total Harga</label>
+              <input type="text" :value="formatRupiah(formTotal)" readonly
+                     style="background:rgba(47,129,247,.07);color:#2a4d88;font-weight:600;font-family:'JetBrains Mono',monospace;">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" @click="showAddModal=false">Batal</button>
+          <button class="btn btn-success" @click="submitDO"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
+        </div>
+      </div>
+    </div>
+    <transition name="toast-slide">
+  <div v-if="toast.show"
+       style="position:fixed;bottom:24px;right:24px;z-index:9999;
+              display:flex;align-items:center;gap:10px;
+              background:#fff;border-radius:10px;
+              padding:14px 20px;min-width:280px;
+              box-shadow:0 4px 20px rgba(0,0,0,.15);
+              border-left:4px solid;"
+       :style="{ borderColor: toastColor }">
+    <i class="fa-solid" :class="toastIcon" :style="{ color: toastColor, fontSize: '18px' }"></i>
+    <span style="font-size:14px;color:#2e3e6d;" v-text="toast.message"></span>
+  </div>
+</transition>
+  </div>
+  <style>
+    .toast-slide-enter-active, .toast-slide-leave-active { transition: all .3s ease; }
+    .toast-slide-enter, .toast-slide-leave-to { opacity: 0; transform: translateY(16px); }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/vue@2/dist/vue.js"></script>
+  <script src="js/dataBahanAjar.js"></script>
+  <script src="js/tracking-app.js"></script>
+</body>
+</html>
